@@ -286,6 +286,24 @@ section + section {
     linear-gradient(140deg, #12203a, #0d1526);
 }
 
+.project-art-grubs {
+  background:
+    radial-gradient(circle at 30% 80%, rgba(88, 166, 255, 0.35), transparent 55%),
+    linear-gradient(140deg, #0e2a3d, #0b1520);
+}
+
+.project-link {
+  margin-top: auto;
+  padding-top: 0.4rem;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.project-link:hover {
+  text-decoration: underline;
+}
+
 .project-body {
   padding: 1.4rem 1.5rem 1.6rem;
   display: flex;

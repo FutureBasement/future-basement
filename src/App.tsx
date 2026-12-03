@@ -55,6 +55,26 @@ function NukiArt() {
   )
 }
 
+/** Blue Zone + pressure-washer motif for Grubs of Gehenna. */
+function GrubsArt() {
+  return (
+    <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="62" r="34" fill="#0e2a3d" />
+      <circle cx="60" cy="62" r="34" fill="none" stroke="#58a6ff" strokeWidth="1.5" opacity="0.5" />
+      {/* blue zone */}
+      <circle cx="60" cy="62" r="18" fill="#58a6ff" opacity="0.35" />
+      <circle cx="60" cy="62" r="8" fill="#7ee787" />
+      {/* washer spray */}
+      <path d="M88 92 L104 108" stroke="#58a6ff" strokeWidth="3" strokeLinecap="round" />
+      <path d="M96 84 L110 96" stroke="#7ee787" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M80 98 L92 112" stroke="#7ee787" strokeWidth="2.5" strokeLinecap="round" />
+      {/* raccoon ears */}
+      <path d="M38 44 L34 28 L48 38Z" fill="#3a3f4b" />
+      <path d="M82 44 L86 28 L72 38Z" fill="#3a3f4b" />
+    </svg>
+  )
+}
+
 /** Waveform bars for Music. */
 function MusicArt() {
   const bars = [34, 52, 70, 44, 82, 58, 76, 40, 64, 48, 72, 56]
@@ -161,7 +181,7 @@ export default function App() {
           <p className="section-label">Projects</p>
           <h2 className="section-title">What I&apos;m building</h2>
           <p className="section-intro">
-            A few of the things coming out of the basement — a game, a
+            A few of the things coming out of the basement — two games, a
             persona, and music.
           </p>
           <div className="project-grid">
@@ -177,6 +197,29 @@ export default function App() {
                   symbiotic plant to reclaim the natural world from a dystopic
                   human-caused wasteland.
                 </p>
+              </div>
+            </article>
+
+            <article className="project-card">
+              <div className="project-art project-art-grubs">
+                <GrubsArt />
+              </div>
+              <div className="project-body">
+                <span className="project-tag">Game · Playable now</span>
+                <h3>Grubs of Gehenna</h3>
+                <p>
+                  The spiritual successor to Myth of Dryad — Grubs the raccoon
+                  technocrat builds a Blue Zone in Hell with a pressure
+                  washer, Evidence Cards, and a seasonal court.
+                </p>
+                <a
+                  className="project-link"
+                  href="https://grubs-of-gehenna.vercel.app"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Play it in your browser →
+                </a>
               </div>
             </article>
 
