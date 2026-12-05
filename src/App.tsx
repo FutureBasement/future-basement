@@ -336,6 +336,9 @@ export default function App() {
 
       <footer>
         <p>© 2026 Future Basement — Philip Ross</p>
+        <p>
+          <a href="mailto:Philip@futurebasement.party">Philip@futurebasement.party</a>
+        </p>
         <p>Built with Vite + React. Chapel Hill / Carrboro / Durham, NC.</p>
       </footer>
     </>
