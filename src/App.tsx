@@ -212,7 +212,7 @@ export default function App() {
                 <span className="project-tag">Game · Playable now</span>
                 <h3>Grubs of Gehenna</h3>
                 <p>
-                  The spiritual successor to Myth of Dryad — Grubs the raccoon
+                  The spiritual predecessor to Myth of Dryad — Grubs the raccoon
                   technocrat builds a Blue Zone in Hell with a pressure
                   washer, Evidence Cards, and a seasonal court.
                 </p>
