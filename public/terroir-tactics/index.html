@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terroir Tactics: Myth of Dryad — Dendrites Fight Prototype</title>
+<meta name="description" content="A playable prototype: Grubs digs through living soil, picks up the land he crosses, and faces the blighted Dendrites.">
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121826; --panel2:#182034; --ink:#eef1f6; --muted:#9aa7bd;
+    --green:#7ee787; --blue:#58a6ff; --purple:#bc8cff; --red:#ff7b72; --gold:#e3b341;
+    --line:#26304a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 600px at 50% -10%,#17301f 0,var(--bg) 55%);color:var(--ink);
+    font-family:ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif}
+  a{color:var(--green)}
+  .wrap{max-width:1060px;margin:0 auto;padding:18px 14px 40px}
+  header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+  h1{font-size:clamp(26px,5vw,42px);margin:6px 0 2px;letter-spacing:.2px}
+  h1 .sub{color:var(--green);font-size:.55em;display:block;font-weight:600}
+  .tag{color:var(--muted);margin:4px 0 14px;max-width:70ch}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+  @media(max-width:820px){.layout{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:16px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  #board{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+  .tile{position:relative;aspect-ratio:1;border-radius:10px;border:1px solid rgba(255,255,255,.08);
+    display:flex;align-items:center;justify-content:center;font-size:clamp(17px,3.4vw,27px);
+    cursor:default;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+  .tile .soil{position:absolute;left:4px;bottom:2px;font-size:9px;letter-spacing:.04em;color:rgba(255,255,255,.75);
+    text-transform:uppercase;font-weight:700}
+  .tile .elev{position:absolute;right:4px;top:2px;font-size:9px;color:rgba(255,255,255,.8)}
+  .tile .hp{position:absolute;right:3px;bottom:2px;font-size:10px;font-weight:800;background:rgba(0,0,0,.55);
+    padding:0 5px;border-radius:99px}
+  .loam{background:linear-gradient(160deg,#2e5d33,#1d3a26)}
+  .clay{background:linear-gradient(160deg,#8a4b2a,#5d2f1a)}
+  .chalk{background:linear-gradient(160deg,#cfd6c9,#8f9a8c);color:#16202a}
+  .chalk .soil,.chalk .elev{color:rgba(10,20,15,.75)}
+  .limestone{background:linear-gradient(160deg,#7d8aa0,#4c5a70)}
+  .peat{background:linear-gradient(160deg,#3d2c4e,#241a33)}
+  .blighted{filter:saturate(.35) brightness(.72)}
+  .blighted::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 70% 25%,rgba(188,140,255,.5),transparent 55%)}
+  .reachable{outline:2px solid var(--green);outline-offset:-2px;cursor:pointer}
+  .reachable:hover{filter:brightness(1.25)}
+  .targetable{outline:2px solid var(--red);outline-offset:-2px;cursor:pointer}
+  .grubs-tile{box-shadow:inset 0 0 0 3px var(--gold)}
+  .dug::before{content:"⛏";position:absolute;left:3px;top:1px;font-size:11px;opacity:.9;z-index:2}
+  .unit{position:relative;z-index:3;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  .under{opacity:.55;filter:grayscale(.4)}
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .meter label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+  .bar{height:10px;background:#0a0f1a;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;transition:width .35s}
+  #hpbar{background:linear-gradient(90deg,#3fb950,var(--green))}
+  #blightbar{background:linear-gradient(90deg,#8957e5,var(--purple))}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button{background:#1c2740;color:var(--ink);border:1px solid var(--line);border-radius:12px;
+    padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--green)}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  button.primary{background:#14532d;border-color:#2ea043}
+  button.form-ready{background:#4c2d7a;border-color:var(--purple)}
+  h2{font-size:16px;margin:2px 0 8px}
+  .stat{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:14px}
+  .stat b{text-align:right}
+  .notes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .note{font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:#0d1424}
+  .note.mode{border-color:var(--gold);color:var(--gold)}
+  #log{height:168px;overflow:auto;font-size:13.5px;line-height:1.45;color:#c9d4e6;padding-right:4px}
+  #log p{margin:0 0 7px}
+  .how{color:var(--muted);font-size:14px;line-height:1.55}
+  .how b{color:var(--ink)}
+  .overlay{position:fixed;inset:0;background:rgba(4,7,12,.78);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+  .overlay .card{max-width:560px;width:100%}
+  .overlay h2{font-size:24px}
+  .hidden{display:none!important}
+  footer{color:var(--muted);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Terroir Tactics <span class="sub">Myth of Dryad — the Dendrites fight</span></h1>
+    <a href="/">← Future Basement</a>
+  </header>
+  <p class="tag">Grubs is the grape. The path is the vintage. Cross the grove, dig into it,
+  pick up the land you travel through — the <b>mode</b> of your recent tiles decides which form you can take.
+  Reach the blighted Dendrites and break the corruption before it takes them, or you.</p>
+
+  <div class="layout">
+    <section class="card" aria-label="Battle board">
+      <div id="board" role="grid" aria-label="9 by 7 tactics grid"></div>
+      <div class="meters">
+        <div class="meter"><label><span>Grubs HP</span><span id="hptext"></span></label>
+          <div class="bar"><i id="hpbar"></i></div></div>
+        <div class="meter"><label><span>Blight</span><span id="blighttext"></span></label>
+          <div class="bar"><i id="blightbar"></i></div></div>
+      </div>
+      <div class="actions">
+        <button id="attackBtn">⚔️ Attack</button>
+        <button id="digBtn">⛏️ Dig deeper</button>
+        <button id="formBtn">✨ Take form</button>
+        <button id="endBtn" class="primary">End turn →</button>
+        <button id="restartBtn">↺ Restart</button>
+      </div>
+      <p class="how" id="hint"></p>
+    </section>
+
+    <aside>
+      <section class="card">
+        <h2>🍇 Grubs' terroir</h2>
+        <div class="stat"><span>Turn</span><b id="turnStat"></b></div>
+        <div class="stat"><span>Move left</span><b id="moveStat"></b></div>
+        <div class="stat"><span>Depth</span><b id="depthStat"></b></div>
+        <div class="stat"><span>Standing in</span><b id="tileStat"></b></div>
+        <div class="stat"><span>Mode (last 8 tiles)</span><b id="modeStat"></b></div>
+        <div class="stat"><span>Form</span><b id="formStat"></b></div>
+        <div class="notes" id="notes"></div>
+        <p class="how" id="formHelp"></p>
+      </section>
+      <section class="card" style="margin-top:14px">
+        <h2>📜 Grove log</h2>
+        <div id="log" aria-live="polite"></div>
+      </section>
+      <section class="card how" style="margin-top:14px">
+        <h2 style="color:var(--ink)">How to play</h2>
+        <p><b>Move:</b> tap a green-outlined tile. Every tile you cross adds its soil to your last-8 window.
+        Uphill costs extra.</p>
+        <p><b>Mode → form:</b> when one soil hits 3+ in the window, its form unlocks. A tie at 2+ is a
+        <b>Blend</b>. Forms last 3 turns.</p>
+        <p><b>Dig:</b> go underground (root zone, then mycelial layer). Surface enemies can't hit you,
+        dug tiles count double toward the mode, and emerging next to an enemy hits harder.
+        The blight still ticks.</p>
+        <p><b>Win:</b> destroy the Blighted Heart (💜) among the three Dendrites (🌳).
+        <b>Lose:</b> Grubs falls, or Blight reaches 100%.</p>
+      </section>
+    </aside>
+  </div>
+  <footer>Prototype by Philip Ross / Future Basement. One battle, basic attack only — the land does the rest.</footer>
+</div>
+
+<div class="overlay" id="intro">
+  <div class="card">
+    <h2>🌳 The Dendrites are calling</h2>
+    <p class="how">Three old-growth Treant sisters, Oracles of the Forest, have been reaching Grubs
+    in his dreams, foretelling a creeping cataclysm. He has found them at last — and the blight
+    they foretold is already consuming them.</p>
+    <p class="how">They relay the quest as best they can before the corruption finishes taking them:
+    <b style="color:var(--ink)">break the Blighted Heart. Become of this place, and it will fight with you.</b></p>
+    <div class="actions"><button class="primary" id="startBtn">Enter the grove →</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endOverlay">
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <p class="how" id="endText"></p>
+    <div class="actions"><button class="primary" id="againBtn">Play again ↺</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const W=9,H=7;
+const SOILS={
+  loam:{label:"Loam",icon:"🌱",form:"Verdant Grubs",desc:"Regenerate 3 HP/turn. Attacks root enemies (they lose a move)."},
+  clay:{label:"Clay",icon:"🧱",form:"Bulwark Grubs",desc:"Armor: take 3 less damage. Attacks hit +3. Move -1."},
+  chalk:{label:"Chalk",icon:"🦴",form:"Clear Grubs",desc:"Attack range 2, +2 damage. Brittle: take +1 damage."},
+  limestone:{label:"Limestone",icon:"🪨",form:"Filter Grubs",desc:"Cleanse: blight grows half as fast; heal 2 when you end a turn on limestone."},
+  peat:{label:"Peat",icon:"🍄",form:"Bog Grubs",desc:"Poison attacks (+3 next turn). Enemies hit you for 2 less in the murk."},
+  blend:{label:"Blend",icon:"🍷",form:"Vintage Grubs",desc:"Everything at once: +2 damage, armor 1, regen 2. Unstable vintage."},
+};
+const DEPTHS=["Surface","Root zone","Mycelial layer"];
+// rows: soil per tile; L loam C clay K chalk S limestone P peat
+const MAP=[
+ "LLLKKKSSS",
+ "LLLCKKSSP",
+ "LLCCCLPPP",
+ "LCCCCLPP.",
+ "LLCCKKPPP",
+ "LLLCKKSSP",
+ "LLLKKKSSS",
+];
+const ELEV=[
+ [0,0,1,2,2,1,1,0,0],
+ [0,0,1,1,2,1,1,1,0],
+ [0,0,0,1,1,0,0,1,1],
+ [0,0,1,1,0,0,0,1,2],
+ [0,0,0,1,1,1,0,1,1],
+ [0,0,1,1,2,1,1,1,0],
+ [0,0,1,2,2,1,1,0,0],
+];
+const CODE={L:"loam",C:"clay",K:"chalk",S:"limestone",P:"peat",".":"peat"};
+let S;
+function freshState(){
+  const tiles=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+    tiles.push({x,y,soil:CODE[MAP[y][x]],elev:ELEV[y][x],blighted:x>=7&&y>=2&&y<=4,dug:false});
+  return {
+    tiles, turn:1, over:false, started:false, mode:"move",
+    grubs:{x:0,y:3,hp:36,maxhp:36,move:5,depth:0,form:null,formTurns:0,attacked:false,emerged:false},
+    window:[], blight:18,
+    sisters:[{x:8,y:2},{x:8,y:3},{x:8,y:4}],
+    heart:{x:7,y:3,hp:26,maxhp:26,poison:0},
+    husks:[
+      {x:5,y:1,hp:12,maxhp:12,poison:0,rooted:false},
+      {x:5,y:5,hp:12,maxhp:12,poison:0,rooted:false},
+      {x:6,y:3,hp:14,maxhp:14,poison:0,rooted:false},
+    ],
+    log:[],
+  };
+}
+const $=id=>document.getElementById(id);
+const tileAt=(x,y)=>S.tiles[y*W+x];
+const inB=(x,y)=>x>=0&&x<W&&y>=0&&y<H;
+const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+function occupied(x,y){
+  if(S.grubs.x===x&&S.grubs.y===y)return"grubs";
+  if(S.heart.hp>0&&S.heart.x===x&&S.heart.y===y)return"heart";
+  if(S.sisters.some(s=>s.x===x&&s.y===y))return"sister";
+  if(S.husks.some(h=>h.hp>0&&h.x===x&&h.y===y))return"husk";
+  return null;
+}
+function log(msg){S.log.unshift(msg);$("log").innerHTML=S.log.slice(0,30).map(m=>`<p>${m}</p>`).join("");}
+function counts(){
+  const c={}; for(const s of S.window)c[s]=(c[s]||0)+1; return c;
+}
+function modeInfo(){
+  const c=counts(); let best=null,bestN=0,tie=false;
+  for(const[k,v]of Object.entries(c)){
+    if(v>bestN){best=k;bestN=v;tie=false}else if(v===bestN){tie=true}
+  }
+  if(bestN>=3&&!tie)return{soil:best,n:bestN,ready:true};
+  if(bestN>=2&&tie)return{soil:"blend",n:bestN,ready:true};
+  return{soil:best,n:bestN,ready:false};
+}
+function addNote(soil,times=1){
+  for(let i=0;i<times;i++){S.window.push(soil); if(S.window.length>8)S.window.shift();}
+}
+function reachable(){
+  // Dijkstra from Grubs with remaining move; cost 1 + uphill, +1 underground
+  const g=S.grubs, best=new Map(), prev=new Map(), pq=[[0,g.x,g.y]];
+  best.set(g.y*W+g.x,0);
+  while(pq.length){
+    pq.sort((a,b)=>a[0]-b[0]); const[cost,x,y]=pq.shift();
+    if(cost>best.get(y*W+x))continue;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy; if(!inB(nx,ny)||occupied(nx,ny))continue;
+      let step=1+Math.max(0,tileAt(nx,ny).elev-tileAt(x,y).elev)+(g.depth>0?1:0);
+      if(g.form==="clay")step+=0; // move pool already reduced
+      const nc=cost+step;
+      if(nc<=g.move&&nc<(best.get(ny*W+nx)??Infinity)){
+        best.set(ny*W+nx,nc); prev.set(ny*W+nx,y*W+x); pq.push([nc,nx,ny]);
+      }
+    }
+  }
+  return{best,prev};
+}
+function pathTo(prev,x,y){
+  const path=[]; let cur=y*W+x;
+  while(cur!==undefined&&cur!==S.grubs.y*W+S.grubs.x){path.unshift(cur);cur=prev.get(cur);}
+  return path;
+}
+function targets(){
+  const g=S.grubs, range=g.form==="chalk"?2:1, out=[];
+  const foes=[...S.husks.filter(h=>h.hp>0),...(S.heart.hp>0?[S.heart]:[])];
+  for(const f of foes) if(dist(g,f)<=range&&g.depth===0)out.push(f);
+  return out;
+}
+function render(){
+  const g=S.grubs, reach=S.mode==="move"&&!S.over?reachable().best:new Map();
+  const tgts=S.mode==="attack"?targets():[];
+  let html="";
+  for(const t of S.tiles){
+    const occ=occupied(t.x,t.y);
+    let unit="",hp="";
+    if(occ==="grubs"){unit=`<span class="unit ${g.depth>0?"under":""}">🦝</span>`;hp=`<span class="hp">${g.hp}</span>`;}
+    else if(occ==="heart"){unit=`<span class="unit">💜</span>`;hp=`<span class="hp">${S.heart.hp}</span>`;}
+    else if(occ==="sister"){unit=`<span class="unit">🌳</span>`;}
+    else if(occ==="husk"){const h=S.husks.find(h=>h.hp>0&&h.x===t.x&&h.y===t.y);
+      unit=`<span class="unit">👹</span>`;hp=`<span class="hp">${h.hp}</span>`;}
+    const cls=["tile",t.soil,t.blighted?"blighted":"",t.dug?"dug":"",
+      reach.has(t.y*W+t.x)&&!(t.x===g.x&&t.y===g.y)?"reachable":"",
+      tgts.some(f=>f.x===t.x&&f.y===t.y)?"targetable":"",
+      occ==="grubs"?"grubs-tile":""].join(" ");
+    html+=`<div class="${cls}" data-x="${t.x}" data-y="${t.y}" role="gridcell"
+      aria-label="${SOILS[t.soil].label}${t.blighted?", blighted":""}">${unit}
+      <span class="soil">${SOILS[t.soil].label}</span>
+      <span class="elev">${"▲".repeat(t.elev)}</span>${hp}</div>`;
+  }
+  $("board").innerHTML=html;
+  document.querySelectorAll(".tile").forEach(el=>el.addEventListener("click",()=>{
+    onTile(+el.dataset.x,+el.dataset.y);
+  }));
+  $("hptext").textContent=`${g.hp}/${g.maxhp}`;
+  $("hpbar").style.width=Math.max(0,g.hp/g.maxhp*100)+"%";
+  $("blighttext").textContent=Math.min(100,Math.round(S.blight))+"%";
+  $("blightbar").style.width=Math.min(100,S.blight)+"%";
+  $("turnStat").textContent=S.turn;
+  $("moveStat").textContent=g.move;
+  $("depthStat").textContent=DEPTHS[g.depth];
+  const here=tileAt(g.x,g.y);
+  $("tileStat").textContent=`${SOILS[here.soil].icon} ${SOILS[here.soil].label}${here.blighted?" (blighted)":""} · elev ${here.elev}`;
+  const mi=modeInfo();
+  $("modeStat").textContent=mi.soil?`${SOILS[mi.soil].label} ×${mi.n}${mi.ready?" — form ready!":""}`:"—";
+  $("formStat").textContent=g.form?`${SOILS[g.form].form} (${g.formTurns} turns)`:"None";
+  const c=counts();
+  $("notes").innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1])
+    .map(([k,v])=>`<span class="note ${mi.soil===k?"mode":""}">${SOILS[k].icon} ${SOILS[k].label} ×${v}</span>`).join("")
+    ||`<span class="note">No notes yet — walk the land</span>`;
+  $("formHelp").textContent=g.form?SOILS[g.form].desc:
+    (mi.ready?`${SOILS[mi.soil].form} is ready: ${SOILS[mi.soil].desc}`:
+    "Cross 3+ tiles of one soil (last 8) to unlock its form. Digging counts double.");
+  $("attackBtn").disabled=S.over||g.attacked||g.depth>0||targets().length===0;
+  $("attackBtn").textContent=S.mode==="attack"?"⚔️ Pick a target…":"⚔️ Attack";
+  $("digBtn").disabled=S.over||(g.depth<2&&g.move<1);
+  $("digBtn").textContent=g.depth>=2?"⬆️ Emerge":"⛏️ Dig deeper";
+  const fb=$("formBtn");
+  fb.disabled=S.over||!mi.ready||g.form===mi.soil;
+  fb.className=mi.ready&&g.form!==mi.soil?"form-ready":"";
+  fb.textContent=mi.ready?`✨ Take form: ${SOILS[mi.soil].form}`:"✨ Take form";
+  $("endBtn").disabled=S.over;
+  $("hint").textContent=S.over?"":
+    S.mode==="attack"?"Tap a red-outlined enemy. Basic attack only — your form and the land modify it.":
+    g.depth>0?"Underground: surface husks can't reach you. Emerge beside an enemy for +3 damage.":
+    "Tap a green tile to move. Your route is your build — watch the mode.";
+}
+function onTile(x,y){
+  if(S.over||!S.started)return;
+  if(S.mode==="attack"){
+    const f=targets().find(f=>f.x===x&&f.y===y);
+    if(f)attack(f); else{S.mode="move";render();}
+    return;
+  }
+  const{best,prev}=reachable();
+  if(!best.has(y*W+x)||(x===S.grubs.x&&y===S.grubs.y))return;
+  const g=S.grubs, cost=best.get(y*W+x), path=pathTo(prev,x,y);
+  for(const idx of path){
+    const t=S.tiles[idx];
+    addNote(t.soil, g.depth>0?2:1);
+    if(t.blighted&&g.form!=="limestone"&&g.depth===0){/* blight sting handled at end turn */}
+  }
+  g.x=x;g.y=y;g.move-=cost;
+  const t=tileAt(x,y);
+  log(`🦝 Grubs crosses to <b>${SOILS[t.soil].label}</b>${g.depth>0?" underground":""}. Mode: <b>${modeInfo().soil?SOILS[modeInfo().soil].label:"—"}</b>.`);
+  render();
+}
+function attack(f){
+  const g=S.grubs; let dmg=6;
+  if(g.form==="clay")dmg+=3;
+  if(g.form==="chalk")dmg+=2;
+  if(g.form==="blend")dmg+=2;
+  if(g.emerged){dmg+=3;g.emerged=false;log("🌋 Emergence strike! +3 damage.");}
+  if(tileAt(g.x,g.y).elev>tileAt(f.x,f.y).elev){dmg+=1;log("⛰️ High ground: +1 damage.");}
+  f.hp-=dmg; g.attacked=true; S.mode="move";
+  const name=f===S.heart?"the Blighted Heart":"a blight husk";
+  log(`⚔️ Grubs hits ${name} for <b>${dmg}</b>.`);
+  if(g.form==="loam"&&f!==S.heart){f.rooted=true;log("🌱 Roots bind the husk — it won't move next turn.");}
+  if(g.form==="peat"||g.form==="blend"){f.poison=3;log("🍄 Bog poison seeps in (+3 next turn).");}
+  if(f.hp<=0){
+    if(f===S.heart)return win();
+    log("💀 The husk collapses into mulch.");
+    const t=tileAt(f.x,f.y); if(t.blighted){t.blighted=false;S.blight=Math.max(0,S.blight-4);
+      log("✨ Its tile is cleansed. Blight -4%.");}
+  }
+  render();
+}
+function damageGrubs(amount,source){
+  const g=S.grubs;
+  if(g.form==="clay")amount=Math.max(0,amount-3);
+  if(g.form==="peat")amount=Math.max(0,amount-2);
+  if(g.form==="blend")amount=Math.max(0,amount-1);
+  if(g.form==="chalk")amount+=1;
+  g.hp-=amount;
+  log(`${source} hits Grubs for <b>${amount}</b>.`);
+  if(g.hp<=0){g.hp=0;lose("Grubs falls in the grove he came to save. The Dendrites' dreams go quiet.");}
+}
+function enemyPhase(){
+  const g=S.grubs;
+  for(const h of S.husks){
+    if(h.hp<=0||S.over)continue;
+    if(h.poison>0){h.hp-=h.poison;log(`🍄 Poison ticks on a husk for ${h.poison}.`);h.poison=0;
+      if(h.hp<=0){log("💀 The husk mulches itself.");continue;}}
+    if(g.depth>0)continue; // can't reach underground
+    if(!h.rooted){
+      let steps=2;
+      while(steps-->0&&dist(h,g)>1){
+        const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[h.x+dx,h.y+dy])
+          .filter(([x,y])=>inB(x,y)&&!occupied(x,y))
+          .sort((a,b)=>(Math.abs(a[0]-g.x)+Math.abs(a[1]-g.y))-(Math.abs(b[0]-g.x)+Math.abs(b[1]-g.y)));
+        if(!opts.length)break;
+        const[ox,oy]=opts[0];
+        if(Math.abs(ox-g.x)+Math.abs(oy-g.y)>=dist(h,g))break;
+        h.x=ox;h.y=oy;
+      }
+    }
+    h.rooted=false;
+    if(dist(h,g)<=1)damageGrubs(3,"👹 A blight husk");
+  }
+  if(S.over)return;
+  if(S.heart.poison>0){S.heart.hp-=S.heart.poison;log(`🍄 Poison ticks on the Heart for ${S.heart.poison}.`);
+    S.heart.poison=0; if(S.heart.hp<=0)return win();}
+  if(g.depth===0&&dist(g,S.heart)<=3)damageGrubs(4,"💜 The Blighted Heart spits corruption and");
+  if(S.over)return;
+  // blight creep
+  let growth=g.form==="limestone"?3:6;
+  S.blight+=growth;
+  const frontier=S.tiles.filter(t=>!t.blighted&&
+    S.tiles.some(o=>o.blighted&&Math.abs(o.x-t.x)+Math.abs(o.y-t.y)===1));
+  if(frontier.length){const t=frontier[Math.floor(Math.random()*frontier.length)];t.blighted=true;}
+  log(`💜 The blight creeps (+${growth}%). The sisters groan in their bark.`);
+  if(S.blight>=100)lose("The blight takes the Dendrites whole. Their last dream is only static.");
+}
+function endTurn(){
+  if(S.over)return;
+  const g=S.grubs;
+  if(tileAt(g.x,g.y).blighted&&g.depth===0&&g.form!=="limestone"){
+    g.hp-=2;log("💜 Standing in blight stings Grubs for 2.");
+    if(g.hp<=0){g.hp=0;return lose("The blight finishes what the husks started.");}
+  }
+  if(g.form==="loam"){g.hp=Math.min(g.maxhp,g.hp+3);log("🌱 Verdant regen +3 HP.");}
+  if(g.form==="blend"){g.hp=Math.min(g.maxhp,g.hp+2);log("🍷 Vintage regen +2 HP.");}
+  if(g.form==="limestone"&&tileAt(g.x,g.y).soil==="limestone"){
+    g.hp=Math.min(g.maxhp,g.hp+2);log("🪨 Limestone filters the corruption: +2 HP.");}
+  enemyPhase();
+  if(S.over){render();return;}
+  S.turn++; g.attacked=false; g.emerged=false;
+  g.move=g.form==="clay"?4:5;
+  if(g.form){g.formTurns--; if(g.formTurns<=0){log(`✨ ${SOILS[g.form].form} fades back into plain Grubs.`);g.form=null;}}
+  render();
+}
+function win(){
+  S.over=true;render();
+  $("endTitle").textContent="🌳 The Heart breaks";
+  $("endText").textContent=`In ${S.turn} turns, Grubs became of this place — ${modeInfo().soil?SOILS[modeInfo().soil].label:"wild"} on his tongue — and the land fought with him. The Dendrites wake, blight sloughing from their bark like a bad season. The quest they relayed is only beginning.`;
+  $("endOverlay").classList.remove("hidden");
+}
+function lose(text){
+  S.over=true;render();
+  $("endTitle").textContent="💜 The grove goes quiet";
+  $("endText").textContent=text+" (Prototype tip: dig to break line of sight, and let one soil dominate your route before you engage.)";
+  $("endOverlay").classList.remove("hidden");
+}
+function restart(){
+  S=freshState(); S.started=true;
+  $("endOverlay").classList.add("hidden");
+  log("🌳 The sisters relay the quest as the corruption takes them: <b>break the Blighted Heart</b>.");
+  log("🦝 Grubs enters from the loam. Basic attack only — the land does the rest.");
+  render();
+}
+$("attackBtn").addEventListener("click",()=>{S.mode=S.mode==="attack"?"move":"attack";render();});
+$("digBtn").addEventListener("click",()=>{
+  const g=S.grubs; if(S.over)return;
+  if(g.depth<2&&g.move<1)return;
+  if(g.depth<2)g.move-=1; const t=tileAt(g.x,g.y);
+  if(g.depth>=2){g.depth=0;g.emerged=true;log("⬆️ Grubs bursts from the mycelial layer! Next attack +3.");}
+  else{g.depth+=1;t.dug=true;addNote(t.soil,2);
+    log(`⛏️ Grubs digs into the <b>${DEPTHS[g.depth].toLowerCase()}</b> under ${SOILS[t.soil].label}. It counts double toward the mode.`);}
+  render();
+});
+$("formBtn").addEventListener("click",()=>{
+  const mi=modeInfo(); if(!mi.ready||S.over)return;
+  S.grubs.form=mi.soil; S.grubs.formTurns=3;
+  if(mi.soil==="clay")S.grubs.move=Math.min(S.grubs.move,4);
+  log(`✨ The land takes hold: <b>${SOILS[mi.soil].form}</b>! ${SOILS[mi.soil].desc}`);
+  render();
+});
+$("endBtn").addEventListener("click",endTurn);
+$("restartBtn").addEventListener("click",restart);
+$("againBtn").addEventListener("click",restart);
+$("startBtn").addEventListener("click",()=>{$("intro").classList.add("hidden");restart();});
+S=freshState(); render();
+</script>
+</body>
+</html>

@@ -190,13 +190,17 @@ export default function App() {
                 <DryadArt />
               </div>
               <div className="project-body">
-                <span className="project-tag">Game · In development</span>
-                <h3>Myth of Dryad</h3>
+                <span className="project-tag">Game · Playable prototype</span>
+                <h3>Terroir Tactics: Myth of Dryad</h3>
                 <p>
                   A tactics game about a common raccoon who bonds with a
-                  symbiotic plant to reclaim the natural world from a dystopic
-                  human-caused wasteland.
+                  symbiotic plant to reclaim the natural world. Dig into the
+                  map, pick up the land you cross — the mode of your tiles
+                  decides your form. First battle: the blighted Dendrites.
                 </p>
+                <a className="project-link" href="/terroir-tactics/">
+                  Play the prototype →
+                </a>
               </div>
             </article>
 
