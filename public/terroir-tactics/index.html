@@ -45,6 +45,11 @@
   .reachable:hover{filter:brightness(1.25)}
   .targetable{outline:2px solid var(--red);outline-offset:-2px;cursor:pointer}
   .grubs-tile{box-shadow:inset 0 0 0 3px var(--gold)}
+  .rooted-tile{box-shadow:inset 0 0 0 3px var(--green),inset 0 -14px 18px rgba(46,160,67,.55)}
+  .mulch-tile{box-shadow:inset 0 0 0 2px #b07d4f,inset 0 0 22px rgba(176,125,79,.65)}
+  .badge{position:absolute;left:2px;top:1px;font-size:12px;z-index:4}
+  .mulched-word{font-size:clamp(44px,13vw,72px);font-weight:900;letter-spacing:.06em;
+    color:#d8a35d;text-align:center;margin:6px 0;text-shadow:0 4px 24px rgba(0,0,0,.7)}
   .dug::before{content:"⛏";position:absolute;left:3px;top:1px;font-size:11px;opacity:.9;z-index:2}
   .unit{position:relative;z-index:3;text-shadow:0 2px 6px rgba(0,0,0,.6)}
   .under{opacity:.55;filter:grayscale(.4)}
@@ -56,7 +61,20 @@
   #blightbar{background:linear-gradient(90deg,#8957e5,var(--purple))}
   .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   button{background:#1c2740;color:var(--ink);border:1px solid var(--line);border-radius:12px;
-    padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer}
+    padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;min-height:52px;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .actions button{flex:1 1 30%}
+  button.rooted-on{background:#14532d;border-color:var(--green);color:var(--green)}
+  @media(max-width:560px){
+    .wrap{padding:10px 8px 32px}
+    .card{padding:10px}
+    #board{gap:3px}
+    .tile{border-radius:7px;font-size:19px}
+    .tile .soil{font-size:7.5px;left:2px}
+    .actions{position:sticky;bottom:8px;background:rgba(10,15,26,.92);padding:8px;
+      border:1px solid var(--line);border-radius:14px;z-index:5}
+    .actions button{font-size:14px;padding:10px 6px}
+  }
   button:hover:not(:disabled){border-color:var(--green)}
   button:disabled{opacity:.42;cursor:not-allowed}
   button.primary{background:#14532d;border-color:#2ea043}
@@ -99,6 +117,7 @@
       </div>
       <div class="actions">
         <button id="attackBtn">⚔️ Attack</button>
+        <button id="rootBtn">🌿 Root in</button>
         <button id="digBtn">⛏️ Dig deeper</button>
         <button id="formBtn">✨ Take form</button>
         <button id="endBtn" class="primary">End turn →</button>
@@ -116,6 +135,8 @@
         <div class="stat"><span>Standing in</span><b id="tileStat"></b></div>
         <div class="stat"><span>Mode (last 8 tiles)</span><b id="modeStat"></b></div>
         <div class="stat"><span>Form</span><b id="formStat"></b></div>
+        <div class="stat"><span>Rooted</span><b id="rootStat"></b></div>
+        <div class="stat"><span>Re-sprouts left</span><b id="sproutStat"></b></div>
         <div class="notes" id="notes"></div>
         <p class="how" id="formHelp"></p>
       </section>
@@ -132,8 +153,15 @@
         <p><b>Dig:</b> go underground (root zone, then mycelial layer). Surface enemies can't hit you,
         dug tiles count double toward the mode, and emerging next to an enemy hits harder.
         The blight still ticks.</p>
+        <p><b>Root in 🌿:</b> plant yourself — no moving or digging while Rooted, but you take
+        2 less damage, your attack channels +3, and each turn rooted channels your tile's soil
+        into your mode window. Tap again to uproot.</p>
+        <p><b>MULCHED 🍂:</b> death isn't the end — Grubs becomes fertilizer. If he dies
+        <b>Rooted</b>, the mulch lands on his tile; unrooted, he's ragdolled to a nearby tile.
+        He re-sprouts at the grove's edge (2 re-sprouts). Run back and step on your mulch to
+        reclaim it: <b>+10 HP and +3 notes</b> of that soil — dying in the right place is a combo.</p>
         <p><b>Win:</b> destroy the Blighted Heart (💜) among the three Dendrites (🌳).
-        <b>Lose:</b> Grubs falls, or Blight reaches 100%.</p>
+        <b>Lose:</b> Blight reaches 100%, or Grubs is mulched with no re-sprouts left.</p>
       </section>
     </aside>
   </div>
@@ -148,7 +176,18 @@
     they foretold is already consuming them.</p>
     <p class="how">They relay the quest as best they can before the corruption finishes taking them:
     <b style="color:var(--ink)">break the Blighted Heart. Become of this place, and it will fight with you.</b></p>
+    <p class="how">And if he falls? He gets <b style="color:var(--ink)">MULCHED</b> — fertilizer
+    for the grove. <b style="color:var(--ink)">Root in 🌿</b> to choose where you die; reclaim your
+    mulch to come back stronger.</p>
     <div class="actions"><button class="primary" id="startBtn">Enter the grove →</button></div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="mulchOverlay">
+  <div class="card">
+    <div class="mulched-word">MULCHED</div>
+    <p class="how" id="mulchText"></p>
+    <div class="actions"><button class="primary" id="respawnBtn">🌱 Re-sprout</button></div>
   </div>
 </div>
 
@@ -196,11 +235,11 @@ let S;
 function freshState(){
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)
-    tiles.push({x,y,soil:CODE[MAP[y][x]],elev:ELEV[y][x],blighted:x>=7&&y>=2&&y<=4,dug:false});
+    tiles.push({x,y,soil:CODE[MAP[y][x]],elev:ELEV[y][x],blighted:x>=7&&y>=2&&y<=4,dug:false,mulch:false});
   return {
     tiles, turn:1, over:false, started:false, mode:"move",
-    grubs:{x:0,y:3,hp:36,maxhp:36,move:5,depth:0,form:null,formTurns:0,attacked:false,emerged:false},
-    window:[], blight:18,
+    grubs:{x:0,y:3,hp:36,maxhp:36,move:5,depth:0,form:null,formTurns:0,attacked:false,emerged:false,rooted:false},
+    window:[], blight:18, sprouts:2, pendingRespawn:false,
     sisters:[{x:8,y:2},{x:8,y:3},{x:8,y:4}],
     heart:{x:7,y:3,hp:26,maxhp:26,poison:0},
     husks:[
@@ -240,7 +279,9 @@ function addNote(soil,times=1){
 }
 function reachable(){
   // Dijkstra from Grubs with remaining move; cost 1 + uphill, +1 underground
-  const g=S.grubs, best=new Map(), prev=new Map(), pq=[[0,g.x,g.y]];
+  const g=S.grubs;
+  if(g.rooted||S.pendingRespawn)return{best:new Map(),prev:new Map()};
+  const best=new Map(), prev=new Map(), pq=[[0,g.x,g.y]];
   best.set(g.y*W+g.x,0);
   while(pq.length){
     pq.sort((a,b)=>a[0]-b[0]); const[cost,x,y]=pq.shift();
@@ -280,12 +321,15 @@ function render(){
     else if(occ==="sister"){unit=`<span class="unit">🌳</span>`;}
     else if(occ==="husk"){const h=S.husks.find(h=>h.hp>0&&h.x===t.x&&h.y===t.y);
       unit=`<span class="unit">👹</span>`;hp=`<span class="hp">${h.hp}</span>`;}
+    else if(t.mulch){unit=`<span class="unit">🍂</span>`;}
+    const badge=occ==="grubs"&&g.rooted?`<span class="badge">🌿</span>`:"";
     const cls=["tile",t.soil,t.blighted?"blighted":"",t.dug?"dug":"",
       reach.has(t.y*W+t.x)&&!(t.x===g.x&&t.y===g.y)?"reachable":"",
       tgts.some(f=>f.x===t.x&&f.y===t.y)?"targetable":"",
-      occ==="grubs"?"grubs-tile":""].join(" ");
+      t.mulch?"mulch-tile":"",
+      occ==="grubs"?(g.rooted?"rooted-tile":"grubs-tile"):""].join(" ");
     html+=`<div class="${cls}" data-x="${t.x}" data-y="${t.y}" role="gridcell"
-      aria-label="${SOILS[t.soil].label}${t.blighted?", blighted":""}">${unit}
+      aria-label="${SOILS[t.soil].label}${t.blighted?", blighted":""}${t.mulch?", your mulch":""}">${badge}${unit}
       <span class="soil">${SOILS[t.soil].label}</span>
       <span class="elev">${"▲".repeat(t.elev)}</span>${hp}</div>`;
   }
@@ -305,6 +349,8 @@ function render(){
   const mi=modeInfo();
   $("modeStat").textContent=mi.soil?`${SOILS[mi.soil].label} ×${mi.n}${mi.ready?" — form ready!":""}`:"—";
   $("formStat").textContent=g.form?`${SOILS[g.form].form} (${g.formTurns} turns)`:"None";
+  $("rootStat").textContent=g.rooted?"🌿 Rooted in":"No";
+  $("sproutStat").textContent="🌱".repeat(S.sprouts)||"none — next mulch is final";
   const c=counts();
   $("notes").innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1])
     .map(([k,v])=>`<span class="note ${mi.soil===k?"mode":""}">${SOILS[k].icon} ${SOILS[k].label} ×${v}</span>`).join("")
@@ -314,15 +360,20 @@ function render(){
     "Cross 3+ tiles of one soil (last 8) to unlock its form. Digging counts double.");
   $("attackBtn").disabled=S.over||g.attacked||g.depth>0||targets().length===0;
   $("attackBtn").textContent=S.mode==="attack"?"⚔️ Pick a target…":"⚔️ Attack";
-  $("digBtn").disabled=S.over||(g.depth<2&&g.move<1);
+  $("digBtn").disabled=S.over||g.rooted||(g.depth<2&&g.move<1);
+  const rb=$("rootBtn");
+  rb.disabled=S.over||S.pendingRespawn||g.depth>0;
+  rb.className=g.rooted?"rooted-on":"";
+  rb.textContent=g.rooted?"🌿 Uproot":"🌿 Root in";
   $("digBtn").textContent=g.depth>=2?"⬆️ Emerge":"⛏️ Dig deeper";
   const fb=$("formBtn");
   fb.disabled=S.over||!mi.ready||g.form===mi.soil;
   fb.className=mi.ready&&g.form!==mi.soil?"form-ready":"";
   fb.textContent=mi.ready?`✨ Take form: ${SOILS[mi.soil].form}`:"✨ Take form";
-  $("endBtn").disabled=S.over;
+  $("endBtn").disabled=S.over||S.pendingRespawn;
   $("hint").textContent=S.over?"":
     S.mode==="attack"?"Tap a red-outlined enemy. Basic attack only — your form and the land modify it.":
+    g.rooted?"🌿 Rooted: +3 channeled attack, -2 damage taken, soil channels into your mode. If you die here, your mulch lands HERE.":
     g.depth>0?"Underground: surface husks can't reach you. Emerge beside an enemy for +3 damage.":
     "Tap a green tile to move. Your route is your build — watch the mode.";
 }
@@ -338,6 +389,7 @@ function onTile(x,y){
   const g=S.grubs, cost=best.get(y*W+x), path=pathTo(prev,x,y);
   for(const idx of path){
     const t=S.tiles[idx];
+    if(t.mulch&&g.depth===0)collectMulch(t);
     addNote(t.soil, g.depth>0?2:1);
     if(t.blighted&&g.form!=="limestone"&&g.depth===0){/* blight sting handled at end turn */}
   }
@@ -346,12 +398,19 @@ function onTile(x,y){
   log(`🦝 Grubs crosses to <b>${SOILS[t.soil].label}</b>${g.depth>0?" underground":""}. Mode: <b>${modeInfo().soil?SOILS[modeInfo().soil].label:"—"}</b>.`);
   render();
 }
+function collectMulch(t){
+  const g=S.grubs; t.mulch=false;
+  g.hp=Math.min(g.maxhp,g.hp+10);
+  addNote(t.soil,3);
+  log(`🍂 <b>Mulch reclaimed!</b> Nutrients rush back: +10 HP, +3 ${SOILS[t.soil].label} notes. Death, composted into a combo.`);
+}
 function attack(f){
   const g=S.grubs; let dmg=6;
   if(g.form==="clay")dmg+=3;
   if(g.form==="chalk")dmg+=2;
   if(g.form==="blend")dmg+=2;
   if(g.emerged){dmg+=3;g.emerged=false;log("🌋 Emergence strike! +3 damage.");}
+  if(g.rooted){dmg+=3;log("🌿 Channeled through the roots: +3 damage.");}
   if(tileAt(g.x,g.y).elev>tileAt(f.x,f.y).elev){dmg+=1;log("⛰️ High ground: +1 damage.");}
   f.hp-=dmg; g.attacked=true; S.mode="move";
   const name=f===S.heart?"the Blighted Heart":"a blight husk";
@@ -366,20 +425,58 @@ function attack(f){
   }
   render();
 }
+function mulchDeath(){
+  const g=S.grubs; g.hp=0;
+  let mx=g.x,my=g.y,how;
+  if(g.rooted){how=`Rooted to the end — the mulch lands exactly where he planted himself: <b>${SOILS[tileAt(mx,my).soil].label}</b>.`;}
+  else{
+    const spots=S.tiles.filter(t=>{const d=Math.abs(t.x-g.x)+Math.abs(t.y-g.y);
+      return d>=1&&d<=2&&!occupied(t.x,t.y)&&!t.mulch;});
+    const t=spots.length?spots[Math.floor(Math.random()*spots.length)]:tileAt(g.x,g.y);
+    mx=t.x;my=t.y;
+    how=`Unrooted, Grubs is <b>ragdolled</b> across the grove and mulches on <b>${SOILS[t.soil].label}</b>. Root in next time to choose the spot.`;
+  }
+  const mt=tileAt(mx,my); mt.mulch=true;
+  if(mt.blighted){mt.blighted=false;log("🍂 The mulch smothers the blight on its tile — fertilizer beats corruption.");}
+  log(`🍂 <b>MULCHED.</b> Grubs becomes fertilizer on ${SOILS[mt.soil].label}.`);
+  if(S.sprouts<=0){
+    lose("MULCHED for the last time — no re-sprouts left. The grove keeps what he gave it, and the Dendrites' dreams go quiet.");
+    return;
+  }
+  S.pendingRespawn=true;
+  $("mulchText").innerHTML=how+` He re-sprouts at the grove's edge at half HP, form and notes lost — `+
+    `but step on the 🍂 to reclaim <b>+10 HP and +3 ${SOILS[mt.soil].label} notes</b>. `+
+    `Re-sprouts left after this: <b>${S.sprouts-1}</b>.`;
+  $("mulchOverlay").classList.remove("hidden");
+  render();
+}
+function respawn(){
+  const g=S.grubs;
+  S.sprouts--; S.pendingRespawn=false;
+  $("mulchOverlay").classList.add("hidden");
+  let spot=tileAt(0,3);
+  if(occupied(spot.x,spot.y))spot=S.tiles.find(t=>t.x<=1&&!occupied(t.x,t.y))||spot;
+  g.x=spot.x;g.y=spot.y;g.depth=0;g.rooted=false;g.form=null;g.formTurns=0;
+  g.hp=Math.ceil(g.maxhp/2); S.window=[]; g.attacked=false; g.emerged=false;
+  g.move=5; S.turn++;
+  log(`🌱 Grubs <b>re-sprouts</b> at the grove's edge (${g.hp} HP). His mulch waits where he fell. Go reclaim yourself.`);
+  render();
+}
 function damageGrubs(amount,source){
   const g=S.grubs;
+  if(g.rooted)amount=Math.max(0,amount-2);
   if(g.form==="clay")amount=Math.max(0,amount-3);
   if(g.form==="peat")amount=Math.max(0,amount-2);
   if(g.form==="blend")amount=Math.max(0,amount-1);
   if(g.form==="chalk")amount+=1;
   g.hp-=amount;
-  log(`${source} hits Grubs for <b>${amount}</b>.`);
-  if(g.hp<=0){g.hp=0;lose("Grubs falls in the grove he came to save. The Dendrites' dreams go quiet.");}
+  log(`${source} hits Grubs for <b>${amount}</b>${g.rooted?" (roots absorbed 2)":""}.`);
+  if(g.hp<=0)mulchDeath();
 }
 function enemyPhase(){
   const g=S.grubs;
   for(const h of S.husks){
-    if(h.hp<=0||S.over)continue;
+    if(h.hp<=0||S.over||S.pendingRespawn)continue;
     if(h.poison>0){h.hp-=h.poison;log(`🍄 Poison ticks on a husk for ${h.poison}.`);h.poison=0;
       if(h.hp<=0){log("💀 The husk mulches itself.");continue;}}
     if(g.depth>0)continue; // can't reach underground
@@ -388,7 +485,8 @@ function enemyPhase(){
       while(steps-->0&&dist(h,g)>1){
         const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[h.x+dx,h.y+dy])
           .filter(([x,y])=>inB(x,y)&&!occupied(x,y))
-          .sort((a,b)=>(Math.abs(a[0]-g.x)+Math.abs(a[1]-g.y))-(Math.abs(b[0]-g.x)+Math.abs(b[1]-g.y)));
+          .sort((a,b)=>((Math.abs(a[0]-g.x)+Math.abs(a[1]-g.y))+(tileAt(a[0],a[1]).mulch?2:0))
+                      -((Math.abs(b[0]-g.x)+Math.abs(b[1]-g.y))+(tileAt(b[0],b[1]).mulch?2:0)));
         if(!opts.length)break;
         const[ox,oy]=opts[0];
         if(Math.abs(ox-g.x)+Math.abs(oy-g.y)>=dist(h,g))break;
@@ -398,35 +496,37 @@ function enemyPhase(){
     h.rooted=false;
     if(dist(h,g)<=1)damageGrubs(3,"👹 A blight husk");
   }
-  if(S.over)return;
+  if(S.over||S.pendingRespawn)return;
   if(S.heart.poison>0){S.heart.hp-=S.heart.poison;log(`🍄 Poison ticks on the Heart for ${S.heart.poison}.`);
     S.heart.poison=0; if(S.heart.hp<=0)return win();}
   if(g.depth===0&&dist(g,S.heart)<=3)damageGrubs(4,"💜 The Blighted Heart spits corruption and");
-  if(S.over)return;
+  if(S.over||S.pendingRespawn)return;
   // blight creep
   let growth=g.form==="limestone"?3:6;
   S.blight+=growth;
-  const frontier=S.tiles.filter(t=>!t.blighted&&
+  const frontier=S.tiles.filter(t=>!t.blighted&&!t.mulch&&
     S.tiles.some(o=>o.blighted&&Math.abs(o.x-t.x)+Math.abs(o.y-t.y)===1));
   if(frontier.length){const t=frontier[Math.floor(Math.random()*frontier.length)];t.blighted=true;}
   log(`💜 The blight creeps (+${growth}%). The sisters groan in their bark.`);
   if(S.blight>=100)lose("The blight takes the Dendrites whole. Their last dream is only static.");
 }
 function endTurn(){
-  if(S.over)return;
+  if(S.over||S.pendingRespawn)return;
   const g=S.grubs;
+  if(g.rooted){const t=tileAt(g.x,g.y);addNote(t.soil,1);
+    log(`🌿 Roots channel the ${SOILS[t.soil].label} (+1 note to the mode).`);}
   if(tileAt(g.x,g.y).blighted&&g.depth===0&&g.form!=="limestone"){
     g.hp-=2;log("💜 Standing in blight stings Grubs for 2.");
-    if(g.hp<=0){g.hp=0;return lose("The blight finishes what the husks started.");}
+    if(g.hp<=0){mulchDeath();return;}
   }
   if(g.form==="loam"){g.hp=Math.min(g.maxhp,g.hp+3);log("🌱 Verdant regen +3 HP.");}
   if(g.form==="blend"){g.hp=Math.min(g.maxhp,g.hp+2);log("🍷 Vintage regen +2 HP.");}
   if(g.form==="limestone"&&tileAt(g.x,g.y).soil==="limestone"){
     g.hp=Math.min(g.maxhp,g.hp+2);log("🪨 Limestone filters the corruption: +2 HP.");}
   enemyPhase();
-  if(S.over){render();return;}
+  if(S.over||S.pendingRespawn){render();return;}
   S.turn++; g.attacked=false; g.emerged=false;
-  g.move=g.form==="clay"?4:5;
+  g.move=g.rooted?0:(g.form==="clay"?4:5);
   if(g.form){g.formTurns--; if(g.formTurns<=0){log(`✨ ${SOILS[g.form].form} fades back into plain Grubs.`);g.form=null;}}
   render();
 }
@@ -445,8 +545,10 @@ function lose(text){
 function restart(){
   S=freshState(); S.started=true;
   $("endOverlay").classList.add("hidden");
+  $("mulchOverlay").classList.add("hidden");
   log("🌳 The sisters relay the quest as the corruption takes them: <b>break the Blighted Heart</b>.");
   log("🦝 Grubs enters from the loam. Basic attack only — the land does the rest.");
+  log("🌿 <b>Root in</b> to channel and to choose where you'd mulch. Death is fertilizer, not failure — twice.");
   render();
 }
 $("attackBtn").addEventListener("click",()=>{S.mode=S.mode==="attack"?"move":"attack";render();});
@@ -466,6 +568,14 @@ $("formBtn").addEventListener("click",()=>{
   log(`✨ The land takes hold: <b>${SOILS[mi.soil].form}</b>! ${SOILS[mi.soil].desc}`);
   render();
 });
+$("rootBtn").addEventListener("click",()=>{
+  const g=S.grubs; if(S.over||S.pendingRespawn||g.depth>0)return;
+  if(g.rooted){g.rooted=false;log("🌿 Grubs uproots, shaking soil from his fur. Free to move next turn.");}
+  else{g.rooted=true;g.move=0;S.mode="move";
+    log(`🌿 <b>Rooted in</b> on ${SOILS[tileAt(g.x,g.y).soil].label}. No moving or digging — but -2 damage taken, +3 channeled attack, soil channels each turn, and if he dies, his mulch lands HERE.`);}
+  render();
+});
+$("respawnBtn").addEventListener("click",respawn);
 $("endBtn").addEventListener("click",endTurn);
 $("restartBtn").addEventListener("click",restart);
 $("againBtn").addEventListener("click",restart);
