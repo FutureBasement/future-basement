@@ -151,6 +151,7 @@ export default function App() {
             <a href="#services">Services</a>
             <a href="#about">About</a>
             <a href="#contact">Contact</a>
+            <a href="/support/">Support</a>
           </nav>
         </div>
       </header>
@@ -342,6 +343,10 @@ export default function App() {
         <p>© 2026 Future Basement — Philip Ross</p>
         <p>
           <a href="mailto:Philip@futurebasement.party">Philip@futurebasement.party</a>
+          {' · '}
+          <a href="/support/">Support</a>
+          {' · '}
+          <a href="/privacy/">Privacy</a>
         </p>
         <p>Built with Vite + React. Chapel Hill / Carrboro / Durham, NC.</p>
       </footer>

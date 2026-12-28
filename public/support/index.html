@@ -1,0 +1,164 @@
+<!doctype html>
+<!-- ============================================================
+     PHILIP: replace the three placeholder URLs in SUPPORT_LINKS
+     below (Ko-fi, RollerCoin, itch.io) with your real links.
+     Until you do, those buttons show "link coming soon" and
+     don't go anywhere. That's the only edit this page needs.
+     ============================================================ -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Future Basement</title>
+<meta name="description" content="Tip Future Basement, or sign up for stuff Philip actually uses through referral links that help keep the games coming.">
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121826; --panel2:#182034; --ink:#eef1f6; --muted:#9aa7bd;
+    --green:#7ee787; --gold:#e3b341; --line:#26304a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 600px at 50% -10%,#17301f 0,var(--bg) 55%);
+    color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+  a{color:var(--green)}
+  .wrap{max-width:760px;margin:0 auto;padding:22px 16px 48px}
+  header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+  h1{font-size:clamp(28px,6vw,42px);margin:10px 0 4px;line-height:1.15}
+  h1 .accent{color:var(--green)}
+  .lede{color:var(--muted);margin:6px 0 18px;max-width:62ch}
+  .disclosure{background:rgba(227,179,65,.1);border:1px solid rgba(227,179,65,.45);
+    border-radius:12px;padding:12px 14px;font-size:14.5px;margin:0 0 20px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .card h2{margin:0 0 6px;font-size:20px}
+  .card p{margin:0 0 12px;color:#c9d4e6}
+  .card p:last-child{margin-bottom:0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;
+    padding:12px 20px;border-radius:12px;border:1px solid #2ea043;background:#14532d;
+    color:var(--ink);font-weight:800;font-size:16px;text-decoration:none;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .btn:hover{text-decoration:none;filter:brightness(1.15)}
+  .btn.soon{background:#1c2740;border-color:var(--line);color:var(--muted);cursor:default}
+  .btn.soon:hover{filter:none}
+  .code-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
+  .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:22px;font-weight:800;
+    letter-spacing:.14em;background:#0d1424;border:1px dashed var(--green);border-radius:12px;
+    padding:10px 16px}
+  button.copy{min-height:52px;padding:12px 18px;border-radius:12px;border:1px solid var(--line);
+    background:#1c2740;color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button.copy:hover{border-color:var(--green)}
+  .fine{font-size:13.5px;color:var(--muted)}
+  footer{color:var(--muted);font-size:13.5px;margin-top:22px}
+  footer a{margin-right:14px}
+</style>
+<script>
+  // PHILIP: swap these three placeholders for your real URLs.
+  const SUPPORT_LINKS = {
+    kofi:       "https://ko-fi.com/REPLACE_ME",
+    rollercoin: "https://rollercoin.com/REPLACE_ME",
+    itch:       "https://REPLACE_ME.itch.io"
+  };
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="/">← Future Basement</a>
+    <a href="/terroir-tactics/">Play Terroir Tactics →</a>
+  </header>
+
+  <h1>Support <span class="accent">Future Basement</span></h1>
+  <p class="lede">Future Basement is one person — Philip Ross — making games, music, and
+  writing from the basement up. No ads, no paywall on the prototype. If the work
+  gave you something, here are the ways to give a little back.</p>
+
+  <p class="disclosure"><b>Disclosure:</b> I may earn a bonus if you sign up through the
+  referral links/codes on this page, at no extra cost to you. I only list stuff I
+  actually use myself.</p>
+
+  <section class="card">
+    <h2>☕ Tip jar</h2>
+    <p>The most direct way to help: a one-time tip on Ko-fi. It goes to keeping the
+    games and writing coming — hosting, tools, and time at the keyboard.</p>
+    <a class="btn" id="kofiBtn" href="https://ko-fi.com/REPLACE_ME" target="_blank" rel="noopener">Tip on Ko-fi</a>
+    <p class="fine" id="kofiNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>🎮 Scrambly</h2>
+    <p>Scrambly pays small amounts for playing mobile games and hitting milestones in
+    them. I use it myself. If you're new to it, enter my referral code when you sign up:</p>
+    <div class="code-row">
+      <span class="code" id="scramblyCode">TNPNTXA</span>
+      <button class="copy" id="copyBtn" type="button">Copy code</button>
+    </div>
+    <p>How the referral works: after you earn your first 5,000 coins ($5), you get
+    another 5,000 coins ($5). I earn 1,000 coins ($1) for each offer milestone you
+    complete in your first 7 days, up to 10,000 coins ($10). New accounts only,
+    and Scrambly's own terms decide eligibility.</p>
+  </section>
+
+  <section class="card">
+    <h2>⛏️ RollerCoin</h2>
+    <p>RollerCoin is a crypto-mining simulator game — you play mini-games to power
+    virtual miners. If you sign up through my referral link, I earn a share of what
+    your miners produce and of store purchases, paid in-game. It costs you nothing
+    extra, and the game itself is free to play.</p>
+    <a class="btn" id="rollerBtn" href="https://rollercoin.com/REPLACE_ME" target="_blank" rel="noopener">Play RollerCoin</a>
+    <p class="fine" id="rollerNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>🕹️ itch.io</h2>
+    <p>Terroir Tactics is coming to itch.io as pay-what-you-want — play it free, chip
+    in if it earns it. Link lands here when the page is up.</p>
+    <a class="btn" id="itchBtn" href="https://REPLACE_ME.itch.io" target="_blank" rel="noopener">Future Basement on itch.io</a>
+    <p class="fine" id="itchNote"></p>
+  </section>
+
+  <p class="lede">No pressure on any of this. Playing the prototype, reading the
+  Substack, and telling a friend are support too.</p>
+
+  <footer>
+    <a href="/">Future Basement</a>
+    <a href="/terroir-tactics/">Terroir Tactics</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="mailto:Philip@futurebasement.party">Philip@futurebasement.party</a>
+    <p>© 2026 Future Basement — Philip Ross</p>
+  </footer>
+</div>
+
+<script>
+  // Placeholder links stay visibly "coming soon" until Philip swaps in real URLs.
+  function wire(id, noteId, url, liveLabel) {
+    const a = document.getElementById(id);
+    const note = document.getElementById(noteId);
+    if (url.includes("REPLACE_ME")) {
+      a.removeAttribute("href");
+      a.removeAttribute("target");
+      a.classList.add("soon");
+      a.setAttribute("aria-disabled", "true");
+      a.textContent = liveLabel + " — link coming soon";
+      note.textContent = "This one's not live yet. Check back soon.";
+    } else {
+      a.href = url;
+      note.textContent = "";
+    }
+  }
+  wire("kofiBtn", "kofiNote", SUPPORT_LINKS.kofi, "Tip on Ko-fi");
+  wire("rollerBtn", "rollerNote", SUPPORT_LINKS.rollercoin, "Play RollerCoin");
+  wire("itchBtn", "itchNote", SUPPORT_LINKS.itch, "Future Basement on itch.io");
+
+  document.getElementById("copyBtn").addEventListener("click", async (e) => {
+    const code = document.getElementById("scramblyCode").textContent.trim();
+    try {
+      await navigator.clipboard.writeText(code);
+      e.target.textContent = "Copied ✓";
+    } catch {
+      e.target.textContent = code;
+    }
+    setTimeout(() => { e.target.textContent = "Copy code"; }, 2000);
+  });
+</script>
+</body>
+</html>
