@@ -153,9 +153,12 @@
         <p><b>Dig:</b> go underground (root zone, then mycelial layer). Surface enemies can't hit you,
         dug tiles count double toward the mode, and emerging next to an enemy hits harder.
         The blight still ticks.</p>
-        <p><b>Root in 🌿:</b> plant yourself — no moving or digging while Rooted, but you take
-        2 less damage, your attack channels +3, and each turn rooted channels your tile's soil
-        into your mode window. Tap again to uproot.</p>
+        <p><b>Root in 🌿:</b> plant yourself — no moving or digging while Rooted, but rooting
+        grows a <b>6-point bark-armor pool</b> that absorbs attack damage and chips away hit by hit
+        (it does not reduce every attack), your attack channels +3, and each turn rooted channels
+        your tile's soil into your mode window. Tap again to uproot — the armor falls away and
+        rooting goes on <b>1-turn cooldown</b>. Re-rooting after the cooldown refreshes the pool
+        to full; it never stacks.</p>
         <p><b>MULCHED 🍂:</b> death isn't the end — Grubs becomes fertilizer. If he dies
         <b>Rooted</b>, the mulch lands on his tile; unrooted, he's ragdolled to a nearby tile.
         He re-sprouts at the grove's edge (2 re-sprouts). Run back and step on your mulch to
@@ -212,6 +215,9 @@ const SOILS={
   blend:{label:"Blend",icon:"🍷",form:"Vintage Grubs",desc:"Everything at once: +2 damage, armor 1, regen 2. Unstable vintage."},
 };
 const DEPTHS=["Surface","Root zone","Mycelial layer"];
+// Philip tuning Dec 29, 2026: root armor is a chipping pool, not per-attack
+// reduction. Furlo value: 6 = two husk hits (3) or a Heart hit (4) + change.
+const ROOT_ARMOR_MAX=6, ROOT_COOLDOWN_TURNS=1;
 // rows: soil per tile; L loam C clay K chalk S limestone P peat
 const MAP=[
  "LLLKKKSSS",
@@ -239,7 +245,7 @@ function freshState(){
     tiles.push({x,y,soil:CODE[MAP[y][x]],elev:ELEV[y][x],blighted:x>=7&&y>=2&&y<=4,dug:false,mulch:false});
   return {
     tiles, turn:1, over:false, started:false, mode:"move",
-    grubs:{x:0,y:3,hp:36,maxhp:36,move:5,depth:0,form:null,formTurns:0,attacked:false,emerged:false,rooted:false},
+    grubs:{x:0,y:3,hp:36,maxhp:36,move:5,depth:0,form:null,formTurns:0,attacked:false,emerged:false,rooted:false,rootArmor:0,rootCooldown:0,rootCooldownSetTurn:-1},
     window:[], blight:18, sprouts:2, pendingRespawn:false,
     sisters:[{x:8,y:2},{x:8,y:3},{x:8,y:4}],
     heart:{x:7,y:3,hp:26,maxhp:26,poison:0},
@@ -323,7 +329,7 @@ function render(){
     else if(occ==="husk"){const h=S.husks.find(h=>h.hp>0&&h.x===t.x&&h.y===t.y);
       unit=`<span class="unit">👹</span>`;hp=`<span class="hp">${h.hp}</span>`;}
     else if(t.mulch){unit=`<span class="unit">🍂</span>`;}
-    const badge=occ==="grubs"&&g.rooted?`<span class="badge">🌿</span>`:"";
+    const badge=occ==="grubs"&&g.rooted?`<span class="badge">🌿🛡️${g.rootArmor}</span>`:"";
     const cls=["tile",t.soil,t.blighted?"blighted":"",t.dug?"dug":"",
       reach.has(t.y*W+t.x)&&!(t.x===g.x&&t.y===g.y)?"reachable":"",
       tgts.some(f=>f.x===t.x&&f.y===t.y)?"targetable":"",
@@ -350,7 +356,8 @@ function render(){
   const mi=modeInfo();
   $("modeStat").textContent=mi.soil?`${SOILS[mi.soil].label} ×${mi.n}${mi.ready?" — form ready!":""}`:"—";
   $("formStat").textContent=g.form?`${SOILS[g.form].form} (${g.formTurns} turns)`:"None";
-  $("rootStat").textContent=g.rooted?"🌿 Rooted in":"No";
+  $("rootStat").textContent=g.rooted?`🌿 Rooted · 🛡️ armor ${g.rootArmor}/${ROOT_ARMOR_MAX}`:
+    (g.rootCooldown>0?`Uprooted · rooting cooldown ${g.rootCooldown} turn${g.rootCooldown===1?"":"s"}`:"No");
   $("sproutStat").textContent="🌱".repeat(S.sprouts)||"none — next mulch is final";
   const c=counts();
   $("notes").innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1])
@@ -363,9 +370,10 @@ function render(){
   $("attackBtn").textContent=S.mode==="attack"?"⚔️ Pick a target…":"⚔️ Attack";
   $("digBtn").disabled=S.over||g.rooted||(g.depth<2&&g.move<1);
   const rb=$("rootBtn");
-  rb.disabled=S.over||S.pendingRespawn||g.depth>0;
+  rb.disabled=S.over||S.pendingRespawn||g.depth>0||(!g.rooted&&g.rootCooldown>0);
   rb.className=g.rooted?"rooted-on":"";
-  rb.textContent=g.rooted?"🌿 Uproot":"🌿 Root in";
+  rb.textContent=g.rooted?`🌿 Uproot (🛡️${g.rootArmor})`:
+    (g.rootCooldown>0?`🌿 Root in (cooldown ${g.rootCooldown})`:"🌿 Root in");
   $("digBtn").textContent=g.depth>=2?"⬆️ Emerge":"⛏️ Dig deeper";
   const fb=$("formBtn");
   fb.disabled=S.over||!mi.ready||g.form===mi.soil;
@@ -374,7 +382,8 @@ function render(){
   $("endBtn").disabled=S.over||S.pendingRespawn;
   $("hint").textContent=S.over?"":
     S.mode==="attack"?"Tap a red-outlined enemy. Basic attack only — your form and the land modify it.":
-    g.rooted?"🌿 Rooted: +3 channeled attack, -2 damage taken, soil channels into your mode. If you die here, your mulch lands HERE.":
+    g.rooted?`🌿 Rooted: 🛡️ bark armor ${g.rootArmor}/${ROOT_ARMOR_MAX} absorbs hits and chips away, +3 channeled attack, soil channels into your mode. If you die here, your mulch lands HERE.`:
+    g.rootCooldown>0?`🌿 Roots are regrowing — rooting cooldown ${g.rootCooldown} turn${g.rootCooldown===1?"":"s"}. Move, dig, or fight unrooted.`:
     g.depth>0?"Underground: surface husks can't reach you. Emerge beside an enemy for +3 damage.":
     "Tap a green tile to move. Your route is your build — watch the mode.";
 }
@@ -457,7 +466,8 @@ function respawn(){
   $("mulchOverlay").classList.add("hidden");
   let spot=tileAt(0,3);
   if(occupied(spot.x,spot.y))spot=S.tiles.find(t=>t.x<=1&&!occupied(t.x,t.y))||spot;
-  g.x=spot.x;g.y=spot.y;g.depth=0;g.rooted=false;g.form=null;g.formTurns=0;
+  g.x=spot.x;g.y=spot.y;g.depth=0;g.rooted=false;g.rootArmor=0;
+  g.rootCooldown=ROOT_COOLDOWN_TURNS;g.rootCooldownSetTurn=S.turn;g.form=null;g.formTurns=0;
   g.hp=Math.ceil(g.maxhp/2); S.window=[]; g.attacked=false; g.emerged=false;
   g.move=5; S.turn++;
   log(`🌱 Grubs <b>re-sprouts</b> at the grove's edge (${g.hp} HP). His mulch waits where he fell. Go reclaim yourself.`);
@@ -465,13 +475,17 @@ function respawn(){
 }
 function damageGrubs(amount,source){
   const g=S.grubs;
-  if(g.rooted)amount=Math.max(0,amount-2);
+  let absorbed=0;
+  if(g.rooted&&g.rootArmor>0){
+    absorbed=Math.min(g.rootArmor,amount);
+    g.rootArmor-=absorbed; amount-=absorbed;
+  }
   if(g.form==="clay")amount=Math.max(0,amount-3);
   if(g.form==="peat")amount=Math.max(0,amount-2);
   if(g.form==="blend")amount=Math.max(0,amount-1);
   if(g.form==="chalk")amount+=1;
   g.hp-=amount;
-  log(`${source} hits Grubs for <b>${amount}</b>${g.rooted?" (roots absorbed 2)":""}.`);
+  log(`${source} hits Grubs for <b>${amount}</b>${absorbed?` (🛡️ bark armor absorbed ${absorbed}, ${g.rootArmor}/${ROOT_ARMOR_MAX} left${g.rootArmor===0?" — armor stripped!":""})`:""}.`);
   if(g.hp<=0)mulchDeath();
 }
 function enemyPhase(){
@@ -526,6 +540,10 @@ function endTurn(){
     g.hp=Math.min(g.maxhp,g.hp+2);log("🪨 Limestone filters the corruption: +2 HP.");}
   enemyPhase();
   if(S.over||S.pendingRespawn){render();return;}
+  if(!g.rooted&&g.rootCooldown>0&&g.rootCooldownSetTurn<S.turn){
+    g.rootCooldown--;
+    if(g.rootCooldown===0)log("🌿 Roots regrown — Grubs can root in again.");
+  }
   S.turn++; g.attacked=false; g.emerged=false;
   g.move=g.rooted?0:(g.form==="clay"?4:5);
   if(g.form){g.formTurns--; if(g.formTurns<=0){log(`✨ ${SOILS[g.form].form} fades back into plain Grubs.`);g.form=null;}}
@@ -571,9 +589,16 @@ $("formBtn").addEventListener("click",()=>{
 });
 $("rootBtn").addEventListener("click",()=>{
   const g=S.grubs; if(S.over||S.pendingRespawn||g.depth>0)return;
-  if(g.rooted){g.rooted=false;log("🌿 Grubs uproots, shaking soil from his fur. Free to move next turn.");}
-  else{g.rooted=true;g.move=0;S.mode="move";
-    log(`🌿 <b>Rooted in</b> on ${SOILS[tileAt(g.x,g.y).soil].label}. No moving or digging — but -2 damage taken, +3 channeled attack, soil channels each turn, and if he dies, his mulch lands HERE.`);}
+  if(g.rooted){
+    g.rooted=false; g.rootArmor=0;
+    g.rootCooldown=ROOT_COOLDOWN_TURNS; g.rootCooldownSetTurn=S.turn;
+    log(`🌿 Grubs uproots, bark armor sloughing off. Rooting on cooldown for ${ROOT_COOLDOWN_TURNS} turn — free to move next turn.`);
+  }
+  else if(g.rootCooldown>0){
+    log(`🌿 Roots still regrowing — rooting cooldown ${g.rootCooldown} turn${g.rootCooldown===1?"":"s"} left.`);
+  }
+  else{g.rooted=true;g.move=0;S.mode="move";g.rootArmor=ROOT_ARMOR_MAX;
+    log(`🌿 <b>Rooted in</b> on ${SOILS[tileAt(g.x,g.y).soil].label}. Bark armor 🛡️${ROOT_ARMOR_MAX} grows over him — it absorbs hits and chips away. No moving or digging, +3 channeled attack, soil channels each turn, and if he dies, his mulch lands HERE.`);}
   render();
 });
 $("respawnBtn").addEventListener("click",respawn);
