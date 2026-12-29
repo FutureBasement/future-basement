@@ -157,7 +157,7 @@
         grows a <b>6-point bark-armor pool</b> that absorbs attack damage and chips away hit by hit
         (it does not reduce every attack), your attack channels +3, and each turn rooted channels
         your tile's soil into your mode window. Tap again to uproot — the armor falls away and
-        rooting goes on <b>1-turn cooldown</b>. Re-rooting after the cooldown refreshes the pool
+        rooting goes on <b>2-turn cooldown</b> — long enough to face death and have to think about your plans. Re-rooting after the cooldown refreshes the pool
         to full; it never stacks.</p>
         <p><b>MULCHED 🍂:</b> death isn't the end — Grubs becomes fertilizer. If he dies
         <b>Rooted</b>, the mulch lands on his tile; unrooted, he's ragdolled to a nearby tile.
@@ -217,7 +217,7 @@ const SOILS={
 const DEPTHS=["Surface","Root zone","Mycelial layer"];
 // Philip tuning Dec 29, 2026: root armor is a chipping pool, not per-attack
 // reduction. Furlo value: 6 = two husk hits (3) or a Heart hit (4) + change.
-const ROOT_ARMOR_MAX=6, ROOT_COOLDOWN_TURNS=1;
+const ROOT_ARMOR_MAX=6, ROOT_COOLDOWN_TURNS=2;
 // rows: soil per tile; L loam C clay K chalk S limestone P peat
 const MAP=[
  "LLLKKKSSS",
